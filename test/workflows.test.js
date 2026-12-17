@@ -68,6 +68,22 @@ test("definitions survive a reload without persisting replay inputs", async (t) 
   await assert.rejects(run("run workflow find-text"), /not found/);
 });
 
+test("typed workflow commands accept the same trailing punctuation as voice", async (t) => {
+  const { run, actions } = setup(t);
+  assert.equal(await run("list workflows."), "No saved workflows");
+  assert.equal(await run("Please list workflows。"), "No saved workflows");
+  await run('save workflow demo ["find on page","type {{query}}"]');
+  assert.equal(await run("list workflows!"), "demo");
+  assert.equal(
+    await run("run workflow demo with Apples."),
+    "Workflow complete",
+  );
+  assert.deepEqual(actions, [
+    { action: "press", text: "primary+f" },
+    { action: "type", text: "Apples" },
+  ]);
+});
+
 test("bad definitions and missing or extra inputs fail before the first action", async (t) => {
   const { run, actions, file } = setup(t);
   for (const text of [

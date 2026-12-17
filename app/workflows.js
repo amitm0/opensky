@@ -7,6 +7,7 @@ const {
   maxSteps,
   validate,
   withoutCommandPrefix,
+  withoutTrailingPunctuation,
 } = require("./commands");
 const { findLabel, hit } = require("./controls/map");
 
@@ -188,11 +189,9 @@ async function replay(steps, { guard, run }) {
 
 async function workflow(text, options) {
   const { directory, voice } = options;
-  const line = voice
-    ? request(text)
-        .replace(/[.?!。]+$/u, "")
-        .trimEnd()
-    : request(text);
+  // Typed and spoken requests both pick up a trailing mark. Strip it from
+  // the command line only, so JSON and "with …" values stay intact.
+  const line = withoutTrailingPunctuation(request(text)).trimEnd();
   const file = path.join(directory, "workflows.json");
   const workflows = fs.existsSync(file)
     ? json(fs.readFileSync(file, "utf8"))
