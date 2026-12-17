@@ -99,6 +99,8 @@ test("a typed with value stays literal, including punctuation-only text", async 
     { action: "type", text: "Continue?" },
   ]);
   await assert.rejects(run("run workflow note with..."), /name and arguments/);
+  await assert.rejects(run("run workflow note-with."), /inputs/);
+  assert.equal(await run("delete workflow note-with."), "Deleted note-with");
 });
 
 test("typed expect inputs keep a trailing mark on the control name", async (t) => {

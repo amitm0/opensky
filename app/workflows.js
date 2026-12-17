@@ -190,8 +190,15 @@ async function replay(steps, { guard, run }) {
 const workflowCommand =
   /^(save|delete|run)\s+workflow\s+([a-z][a-z0-9 -]*?)(?: (?:with (.+)|([\[{].*)))?$/i;
 const listWorkflows = /^list\s+workflows(?:,?\s+please)?$/i;
-const hasWorkflowArgument = (text) =>
-  /\b(?:with\b|[\[{])/i.test(text.replace(/^.*?\bworkflow\s+/i, ""));
+// Hyphenated names such as note-with are command-only. A bare `with` token
+// starts an argument, so it must keep any trailing mark.
+const commandOnly = (text) => {
+  const name = /^(?:save|delete|run)\s+workflow\s+(.+)$/i.exec(text)?.[1];
+  const words = name?.trim().split(/\s+/);
+  return !!words?.every(
+    (word) => /^[a-z][a-z0-9-]*$/i.test(word) && word.toLowerCase() !== "with",
+  );
+};
 
 async function workflow(text, options) {
   const { directory, voice } = options;
@@ -210,7 +217,7 @@ async function workflow(text, options) {
     return Object.keys(workflows).sort().join(", ") || "No saved workflows";
   const match =
     workflowCommand.exec(line) ||
-    (!voice && !hasWorkflowArgument(raw) && workflowCommand.exec(cleaned)) ||
+    (!voice && commandOnly(cleaned) && workflowCommand.exec(cleaned)) ||
     null;
   if (!match) throw Error("Check the workflow name and arguments.");
   const [, operation, words, single, argument] = match;
