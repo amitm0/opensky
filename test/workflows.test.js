@@ -80,8 +80,46 @@ test("typed workflow commands accept the same trailing punctuation as voice", as
   );
   assert.deepEqual(actions, [
     { action: "press", text: "primary+f" },
-    { action: "type", text: "Apples" },
+    { action: "type", text: "Apples." },
   ]);
+});
+
+test("a typed with value stays literal, including punctuation-only text", async (t) => {
+  const { run, actions } = setup(t);
+  await run('save workflow note ["type {{query}}"]');
+  await run('save workflow note-with ["find on page","type {{query}}"]');
+  assert.equal(await run("run workflow note with ..."), "Workflow complete");
+  assert.deepEqual(actions.splice(0), [{ action: "type", text: "..." }]);
+  assert.equal(
+    await run("run workflow note-with with Continue?"),
+    "Workflow complete",
+  );
+  assert.deepEqual(actions, [
+    { action: "press", text: "primary+f" },
+    { action: "type", text: "Continue?" },
+  ]);
+});
+
+test("typed expect inputs keep a trailing mark on the control name", async (t) => {
+  const { run, actions, guard } = setup(t);
+  const target = {
+    name: "继续？",
+    role: "button",
+    left: 76,
+    top: 30,
+    w: 8,
+    h: 20,
+    x: 80,
+    y: 40,
+    target: { window: "main", control: { id: "80" } },
+  };
+  guard.map = async () => [target];
+  await run('save workflow probe ["expect {{label}}"]');
+  assert.equal(
+    await run("run workflow probe with 继续？"),
+    "Workflow complete",
+  );
+  assert.deepEqual(actions, []);
 });
 
 test("bad definitions and missing or extra inputs fail before the first action", async (t) => {

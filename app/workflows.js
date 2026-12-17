@@ -187,23 +187,26 @@ async function replay(steps, { guard, run }) {
     : "Workflow complete";
 }
 
+const workflowCommand =
+  /^(save|delete|run)\s+workflow\s+([a-z][a-z0-9 -]*?)(?: (?:with (.+)|([\[{].*)))?$/i;
+const listWorkflows = /^list\s+workflows(?:,?\s+please)?$/i;
+
 async function workflow(text, options) {
   const { directory, voice } = options;
-  // Typed and spoken requests both pick up a trailing mark. Strip it from
-  // the command line only, so JSON and "with …" values stay intact.
-  const line = withoutTrailingPunctuation(request(text)).trimEnd();
+  const raw = request(text);
+  // Voice already treated a trailing mark as sentence-final. Typed `with`
+  // and JSON values stay literal, so `...` and `继续？` keep matching.
+  const cleaned = withoutTrailingPunctuation(raw).trimEnd();
+  const line = voice ? cleaned : raw;
   const file = path.join(directory, "workflows.json");
   const workflows = fs.existsSync(file)
     ? json(fs.readFileSync(file, "utf8"))
     : {};
   if (!workflows || typeof workflows !== "object" || Array.isArray(workflows))
     throw Error("Check the saved workflows.");
-  if (/^list\s+workflows(?:,?\s+please)?$/i.test(line))
+  if (listWorkflows.test(voice ? line : cleaned))
     return Object.keys(workflows).sort().join(", ") || "No saved workflows";
-  const match =
-    /^(save|delete|run)\s+workflow\s+([a-z][a-z0-9 -]*?)(?: (?:with (.+)|([\[{].*)))?$/i.exec(
-      line,
-    );
+  const match = workflowCommand.exec(line) || workflowCommand.exec(cleaned);
   if (!match) throw Error("Check the workflow name and arguments.");
   const [, operation, words, single, argument] = match;
   const verb = operation.toLowerCase();
