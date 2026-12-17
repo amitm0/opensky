@@ -129,6 +129,28 @@ test("typed expect inputs keep a trailing mark on the control name", async (t) =
   assert.deepEqual(actions, []);
 });
 
+test("a spaced workflow name accepts the same trailing mark as a hyphenated one", async (t) => {
+  const { run, actions, guard } = setup(t);
+  guard.map = async () => [
+    {
+      name: "Ready",
+      role: "button",
+      left: 76,
+      top: 30,
+      w: 8,
+      h: 20,
+      x: 80,
+      y: 40,
+      target: { window: "main", control: { id: "80" } },
+    },
+  ];
+  await run('save workflow report 2 ["expect Ready"]');
+  assert.equal(await run("run workflow report 2。"), "Workflow complete");
+  assert.equal(await run("run workflow report-2。"), "Workflow complete");
+  assert.equal(await run("delete workflow report 2。"), "Deleted report-2");
+  assert.deepEqual(actions, []);
+});
+
 test("bad definitions and missing or extra inputs fail before the first action", async (t) => {
   const { run, actions, file } = setup(t);
   for (const text of [

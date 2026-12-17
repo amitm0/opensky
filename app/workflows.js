@@ -190,13 +190,16 @@ async function replay(steps, { guard, run }) {
 const workflowCommand =
   /^(save|delete|run)\s+workflow\s+([a-z][a-z0-9 -]*?)(?: (?:with (.+)|([\[{].*)))?$/i;
 const listWorkflows = /^list\s+workflows(?:,?\s+please)?$/i;
-// Hyphenated names such as note-with are command-only. A bare `with` token
-// starts an argument, so it must keep any trailing mark.
+// A trailing mark may be dropped only when the rest is a command and a
+// name. Spaces become hyphens, so "report 2" is the same name as report-2.
+// A standalone `with` starts an argument and must keep its trailing mark.
 const commandOnly = (text) => {
-  const name = /^(?:save|delete|run)\s+workflow\s+(.+)$/i.exec(text)?.[1];
-  const words = name?.trim().split(/\s+/);
-  return !!words?.every(
-    (word) => /^[a-z][a-z0-9-]*$/i.test(word) && word.toLowerCase() !== "with",
+  const match = workflowCommand.exec(text);
+  if (!match || match[3] != null || match[4] != null) return false;
+  const words = match[2].trim().split(/\s+/);
+  return (
+    words.every((word) => word.toLowerCase() !== "with") &&
+    /^[a-z][a-z0-9-]{0,47}$/.test(words.join("-").toLowerCase())
   );
 };
 
