@@ -203,10 +203,12 @@ const commandOnly = (text) => {
 async function workflow(text, options) {
   const { directory, voice } = options;
   const raw = request(text);
-  // Voice already treated a trailing mark as sentence-final. Typed `with`
-  // and JSON values stay literal, so `...` and `继续？` keep matching.
+  // Voice keeps the pre-existing [.?!。] strip so 继续？ still matches.
+  // Typed English list/run/delete commands may drop a wider trailing mark.
+  // Typed `with` and JSON values stay literal.
+  const spokenLine = raw.replace(/[.?!。]+$/u, "").trimEnd();
   const cleaned = withoutTrailingPunctuation(raw).trimEnd();
-  const line = voice ? cleaned : raw;
+  const line = voice ? spokenLine : raw;
   const file = path.join(directory, "workflows.json");
   const workflows = fs.existsSync(file)
     ? json(fs.readFileSync(file, "utf8"))

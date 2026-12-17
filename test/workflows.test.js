@@ -122,6 +122,10 @@ test("typed expect inputs keep a trailing mark on the control name", async (t) =
     await run("run workflow probe with 继续？"),
     "Workflow complete",
   );
+  assert.equal(
+    await run("run workflow probe with 继续？", true),
+    "Workflow complete",
+  );
   assert.deepEqual(actions, []);
 });
 
