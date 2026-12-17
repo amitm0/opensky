@@ -190,6 +190,8 @@ async function replay(steps, { guard, run }) {
 const workflowCommand =
   /^(save|delete|run)\s+workflow\s+([a-z][a-z0-9 -]*?)(?: (?:with (.+)|([\[{].*)))?$/i;
 const listWorkflows = /^list\s+workflows(?:,?\s+please)?$/i;
+const hasWorkflowArgument = (text) =>
+  /\b(?:with\b|[\[{])/i.test(text.replace(/^.*?\bworkflow\s+/i, ""));
 
 async function workflow(text, options) {
   const { directory, voice } = options;
@@ -204,9 +206,12 @@ async function workflow(text, options) {
     : {};
   if (!workflows || typeof workflows !== "object" || Array.isArray(workflows))
     throw Error("Check the saved workflows.");
-  if (listWorkflows.test(voice ? line : cleaned))
+  if (listWorkflows.test(cleaned))
     return Object.keys(workflows).sort().join(", ") || "No saved workflows";
-  const match = workflowCommand.exec(line) || workflowCommand.exec(cleaned);
+  const match =
+    workflowCommand.exec(line) ||
+    (!voice && !hasWorkflowArgument(raw) && workflowCommand.exec(cleaned)) ||
+    null;
   if (!match) throw Error("Check the workflow name and arguments.");
   const [, operation, words, single, argument] = match;
   const verb = operation.toLowerCase();
